@@ -1,0 +1,10 @@
+{
+  "name": "pesapayroll-ke",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Kenyan Statutory Payroll Engine: PAYE, SHIF, Housing Levy, NSSF, Payslips & KRA P9A",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js"
+  }
+}
