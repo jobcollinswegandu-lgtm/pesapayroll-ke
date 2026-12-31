@@ -98,7 +98,14 @@ export function createPayrollApp(store = new PayrollStore()) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end(renderP9CardHtml(store.getCompany(), p9));
       }
-      if (req.method === 'GET' && url.pathname === '/api/health') {
+      if (req.method === 'POST' && url.pathname === '/api/admin/backup') {
+      const dir = path.join(process.cwd(), 'data', 'backups');
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `pesapayroll-${Date.now()}.sqlite`);
+      store.db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+      return sendJson(res, 201, { ok: true, filename: path.basename(file), bytes: fs.statSync(file).size });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/health') {
         return sendJson(res, 200, { ok: true, service: 'pesapayroll-ke' });
       }
       if (req.method === 'GET' && url.pathname === '/api/state') {
