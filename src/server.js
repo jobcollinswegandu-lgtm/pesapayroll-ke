@@ -1,3 +1,4 @@
+import { NexusLicenseGuard } from './nexus-license-guard.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,37 +88,7 @@ export function createPayrollApp(store = new PayrollStore()) {
       if (req.method === 'GET' && url.pathname.startsWith('/payslip/')) {
         const id = decodeURIComponent(url.pathname.slice('/payslip/'.length));
         const slip = store.findPayslip(id);
-        if (!slip) { const licenseGuard = new NexusLicenseGuard({ productSlug: 'pesapayroll-ke' });
-    const readTenantBrand = () => {
-      try { return JSON.parse(fs.readFileSync("config/tenant.json", "utf8")); }
-      catch { return { businessName: "PESAPAYROLL-KE Nairobi Ltd", kraPin: "P051234567X", paybillOrTill: "522522", supportPhone: "+254 700 000 000", receiptFooter: "Thank you for your business." }; }
-    };
-    const writeTenantBrand = (u) => {
-      const next = { ...readTenantBrand(), ...u };
-      fs.mkdirSync("config", { recursive: true });
-      fs.writeFileSync("config/tenant.json", JSON.stringify(next, null, 2));
-      return next;
-    };
-    if (req.method === 'GET' && url.pathname === '/api/tenant/branding') {
-      return sendJson(res, 200, { branding: readTenantBrand() });
-    }
-    if (req.method === 'POST' && url.pathname === '/api/tenant/branding') {
-      let raw = ''; req.on('data', (c) => raw += c);
-      await new Promise((r) => req.on('end', r));
-      const body = raw ? JSON.parse(raw) : {};
-      return sendJson(res, 200, { branding: writeTenantBrand(body) });
-    }
-    if (req.method === 'GET' && url.pathname === '/api/license/status') {
-      return sendJson(res, 200, await licenseGuard.getStatus());
-    }
-    if (req.method === 'POST' && url.pathname === '/api/license/activate') {
-      let raw = ''; req.on('data', (c) => raw += c);
-      await new Promise((r) => req.on('end', r));
-      const body = raw ? JSON.parse(raw) : {};
-      const out = await licenseGuard.activate(body.licenseKey);
-      return sendJson(res, out.ok ? 200 : 400, out);
-    }
-    res.writeHead(404); return res.end('Payslip not found'); }
+        if (!slip) { res.writeHead(404); return res.end('Payslip not found'); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end(renderPayslipHtml(store.getCompany(), slip));
       }
@@ -195,7 +166,37 @@ rows.push([s.period, s.staffNo, '"' + s.fullName + '"', s.kraPin, s.nssfNo, s.sh
 res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kra-paye-shif-housing-return.csv"' });
 return res.end(rows.join('\n'));
 }
-sendJson(res, 404, { error: 'Not found' });
+const licenseGuard = new NexusLicenseGuard({ productSlug: 'pesapayroll-ke' });
+    const readTenantBrand = () => {
+      try { return JSON.parse(fs.readFileSync("config/tenant.json", "utf8")); }
+      catch { return { businessName: "PESAPAYROLL-KE Nairobi Ltd", kraPin: "P051234567X", paybillOrTill: "522522", supportPhone: "+254 700 000 000", receiptFooter: "Thank you for your business." }; }
+    };
+    const writeTenantBrand = (u) => {
+      const next = { ...readTenantBrand(), ...u };
+      fs.mkdirSync("config", { recursive: true });
+      fs.writeFileSync("config/tenant.json", JSON.stringify(next, null, 2));
+      return next;
+    };
+    if (req.method === 'GET' && url.pathname === '/api/tenant/branding') {
+      return sendJson(res, 200, { branding: readTenantBrand() });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/tenant/branding') {
+      let raw = ''; req.on('data', (c) => raw += c);
+      await new Promise((r) => req.on('end', r));
+      const body = raw ? JSON.parse(raw) : {};
+      return sendJson(res, 200, { branding: writeTenantBrand(body) });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/license/status') {
+      return sendJson(res, 200, await licenseGuard.getStatus());
+    }
+    if (req.method === 'POST' && url.pathname === '/api/license/activate') {
+      let raw = ''; req.on('data', (c) => raw += c);
+      await new Promise((r) => req.on('end', r));
+      const body = raw ? JSON.parse(raw) : {};
+      const out = await licenseGuard.activate(body.licenseKey);
+      return sendJson(res, out.ok ? 200 : 400, out);
+    }
+    sendJson(res, 404, { error: 'Not found' });
 } catch (err) {
 sendJson(res, 400, { error: err.message });
 }
